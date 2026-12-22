@@ -18,7 +18,7 @@ const btn = (label, onclick, cls = '', attrs = {}) => h('button', { class: 'btn 
 // ---------- navigation ----------
 const route = () => (location.hash.match(/^#\/(\w+)/) || [])[1] || 'home';
 const go = r => whenSettled(() => { location.hash = '#/' + r; });
-window.addEventListener('hashchange', () => { codeLink(); snd.stop(); render(); scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { snd.stop(); render(); scrollTo(0, 0); });
 $('backBtn').onclick = () => go('home');
 
 // ---------- ure ----------
@@ -169,17 +169,10 @@ const timeSheet = p => numberSheet(`${p.name}: sekunder`, p.data.gulv?.ms != nul
   v => store.edit(p.id, x => { x.data.gulv = { ms: Math.round(v * 1000) }; }));
 
 // ---------- lydbidder ----------
-function unlockForm() {
-  const i = h('input', { placeholder: 'Kode', 'aria-label': 'Kode', autocomplete: 'off', autocapitalize: 'characters' });
-  return h('form', { class: 'card', onsubmit: e => { e.preventDefault(); if (i.value.trim()) { snd.setCode(i.value); render(); } } },
-    h('p', {}, 'Lydbidder og svar er låst, så deltagerne ikke kan finde dem. Skriv koden én gang på denne enhed.'),
-    snd.clips.error ? h('p', { class: 'notice', role: 'alert' }, snd.clips.error) : null, i, h('button', { class: 'btn primary wide' }, 'Lås op'));
-}
 function clipList() {
   const c = snd.clips;
-  if (c.locked) return unlockForm();
   if (c.error) return h('div', { class: 'empty' }, h('p', {}, c.error), btn('Prøv igen', () => { c.error = ''; render(); }, 'primary'));
-  if (!c.list.length) return h('p', { class: 'empty' }, 'Låser op…');
+  if (!c.list.length) return h('p', { class: 'empty' }, 'Henter lydbidder…');
   const a = snd.player.audio;
   return c.list.map(clip => {
     const pb = h('button', { class: 'play', 'aria-label': 'Afspil lydbid ' + clip.nr, disabled: !clip.blob, onclick: () => Promise.resolve(snd.toggle(clip)).catch(e => toast('Kan ikke afspille: ' + e.message)) });
@@ -250,12 +243,6 @@ function authCard() {
     btn('Opret konto', () => run(async () => (await store.signUp(email.value.trim(), pw.value)).session ? '' : 'Kontoen er oprettet. Klik på linket i mailen, og log så ind.'), 'wide', { type: 'button' }), msg);
 }
 
-// Et link med #/kode/XXXX låser lydbidderne op og fjerner derefter koden fra adressen.
-function codeLink() {
-  const m = location.hash.match(/^#\/kode\/([\w-]+)/);
-  if (m) { snd.setCode(m[1]); history.replaceState(null, '', '#/stemme'); }
-}
-codeLink();
 store.subscribe(render);
 render();
 store.init();

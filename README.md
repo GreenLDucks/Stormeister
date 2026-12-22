@@ -2,7 +2,7 @@
 
 Pointføring til Stormester-aftenen. En selvstændig PWA i ren HTML/CSS/JavaScript uden byggetrin. Den hostes gratis på **GitHub Pages** og gemmer data i sit eget **Supabase**-projekt.
 
-Lydbidder og svar ligger **krypteret** i `lyd.bin`, fordi repoet er offentligt. De låses op med en kode én gang pr. enhed. Koden må aldrig ligge i repoet.
+Lydbidder og svar ligger pakket i `lyd.bin` og hentes automatisk, når du er logget ind.
 
 ## Opsætning
 
@@ -24,8 +24,7 @@ Udfyld `js/config.js` først (trin 1.3), så den rigtige udgave bliver uploadet.
 
 ### 3. Brug
 1. Åbn adressen i **Chrome** på telefonen, og tryk **Opret konto** (eller **Log ind**).
-2. Åbn **Stemmegenkendelse**, og skriv koden, eller brug linket med koden.
-3. Tryk **⋮ → Føj til startskærm → Installer**. Derefter virker appen og lydbidderne også uden net.
+2. Tryk **⋮ → Føj til startskærm → Installer**. Derefter virker appen og lydbidderne også uden net.
 
 ## Pointregler
 - **Lommelåner:** +5 gemt, +5 tilbage, +2 for hver ting, man opdager på sig selv. Uret bliver grønt efter 5 minutter.
@@ -37,7 +36,7 @@ Udfyld `js/config.js` først (trin 1.3), så den rigtige udgave bliver uploadet.
 En deltager uden slag eller tid får 0.
 
 ## Ændringer senere
-Åbn filen på github.com, klik på blyanten, ret, og klik **Commit changes**. Hæv også versionstallet i `sw.js` (fx `v3` til `v4`). Luk og åbn appen igen på telefonen. Mange filer på én gang: **Add file → Upload files**, og træk dem ind som i trin 2.
+Åbn filen på github.com, klik på blyanten, ret, og klik **Commit changes**. Hæv også versionstallet i `sw.js` (fx `v4` til `v5`). Luk og åbn appen igen på telefonen. Mange filer på én gang: **Add file → Upload files**, og træk dem ind som i trin 2.
 
 ## Prikken øverst
 Grøn = gemt i Supabase, gul = venter, rød = fejl (se **⋮ → Synkronisér nu**). Alt gemmes altid på enheden først.
