@@ -18,7 +18,7 @@ const btn = (label, onclick, cls = '', attrs = {}) => h('button', { class: 'btn 
 // ---------- navigation ----------
 const route = () => (location.hash.match(/^#\/(\w+)/) || [])[1] || 'home';
 const go = r => whenSettled(() => { location.hash = '#/' + r; });
-window.addEventListener('hashchange', () => { snd.stop(); render(); scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { codeLink(); snd.stop(); render(); scrollTo(0, 0); });
 $('backBtn').onclick = () => go('home');
 
 // ---------- ure ----------
@@ -54,7 +54,7 @@ function render() {
   keepAwake(!!game);
   if (!state.ready) return set(h('p', { class: 'empty' }, 'Indlæser…'));
   if (state.mode === 'cloud' && !state.user) { $('backBtn').hidden = true; if (!view.querySelector('.auth')) set(authCard()); return; }
-  if (r === 'stemme') snd.loadClips(render).catch(e => toast(e.message));
+  if (r === 'stemme') snd.loadClips(render);
   if (!game) return set(home());
   if (!state.players.length && r !== 'stemme') return set(h('p', { class: 'empty' }, 'Tilføj deltagere på forsiden først.'));
   const sc = scoreAll(state.players);
@@ -169,17 +169,17 @@ const timeSheet = p => numberSheet(`${p.name}: sekunder`, p.data.gulv?.ms != nul
   v => store.edit(p.id, x => { x.data.gulv = { ms: Math.round(v * 1000) }; }));
 
 // ---------- lydbidder ----------
-function pickFiles() {
-  const i = h('input', { type: 'file', multiple: true, accept: '.mp3,.json,audio/mpeg,application/json' });
-  i.onchange = async () => { try { await snd.importFiles(i.files, render); toast('Lydbidderne er klar'); } catch (e) { toast(e.message); } };
-  i.click();
+function unlockForm() {
+  const i = h('input', { placeholder: 'Kode', 'aria-label': 'Kode', autocomplete: 'off', autocapitalize: 'characters' });
+  return h('form', { class: 'card', onsubmit: e => { e.preventDefault(); if (i.value.trim()) { snd.setCode(i.value); render(); } } },
+    h('p', {}, 'Lydbidder og svar er låst, så deltagerne ikke kan finde dem. Skriv koden én gang på denne enhed.'),
+    snd.clips.error ? h('p', { class: 'notice', role: 'alert' }, snd.clips.error) : null, i, h('button', { class: 'btn primary wide' }, 'Lås op'));
 }
 function clipList() {
   const c = snd.clips;
-  if (c.busy) return h('p', { class: 'empty' }, c.busy);
-  if (!c.list.length) return h('div', { class: 'empty' }, h('p', {}, 'Ingen lydbidder på denne enhed endnu.'),
-    h('p', { class: 'small' }, 'Vælg alle filer i mappen "lydpakke" på én gang, også svar.json.'), btn('Vælg lydfiler', pickFiles, 'primary'),
-    state.mode === 'cloud' ? h('p', {}, btn('Hent fra Supabase', () => snd.download(render).catch(e => toast('Kunne ikke hente: ' + e.message)))) : null);
+  if (c.locked) return unlockForm();
+  if (c.error) return h('div', { class: 'empty' }, h('p', {}, c.error), btn('Prøv igen', () => { c.error = ''; render(); }, 'primary'));
+  if (!c.list.length) return h('p', { class: 'empty' }, 'Låser op…');
   const a = snd.player.audio;
   return c.list.map(clip => {
     const pb = h('button', { class: 'play', 'aria-label': 'Afspil lydbid ' + clip.nr, disabled: !clip.blob, onclick: () => Promise.resolve(snd.toggle(clip)).catch(e => toast('Kan ikke afspille: ' + e.message)) });
@@ -228,7 +228,6 @@ $('menuBtn').onclick = () => {
   const n = store.pendingCount();
   const close = openSheet(h('h2', {}, 'Menu'),
     act('Tilføj deltagere', null, addPlayers),
-    act('Vælg lydfiler', 'Erstatter lydbidder og svar', () => { voiceTab = 'klip'; go('stemme'); setTimeout(pickFiles, 50); }),
     state.mode === 'cloud' ? act('Synkronisér nu', state.sync === 'error' ? 'Fejl: ' + state.syncError : n ? `${n} ændring(er) venter` : 'Alt er gemt i Supabase',
       () => store.flushAndPull().then(() => toast(state.sync === 'idle' ? 'Synkroniseret' : state.syncError || 'Ingen forbindelse'))) : null,
     act('Hent backup', 'Deltagere og point som fil', () => {
@@ -251,6 +250,12 @@ function authCard() {
     btn('Opret konto', () => run(async () => (await store.signUp(email.value.trim(), pw.value)).session ? '' : 'Kontoen er oprettet. Klik på linket i mailen, og log så ind.'), 'wide', { type: 'button' }), msg);
 }
 
+// Et link med #/kode/XXXX låser lydbidderne op og fjerner derefter koden fra adressen.
+function codeLink() {
+  const m = location.hash.match(/^#\/kode\/([\w-]+)/);
+  if (m) { snd.setCode(m[1]); history.replaceState(null, '', '#/stemme'); }
+}
+codeLink();
 store.subscribe(render);
 render();
 store.init();

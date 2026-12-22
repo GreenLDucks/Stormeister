@@ -1,4 +1,4 @@
--- Stormester: database og lydmappe i Supabase.
+-- Stormester: database i Supabase.
 -- Kør filen én gang: Supabase -> SQL Editor -> New query -> indsæt -> Run.
 -- Den kan køres igen uden problemer.
 
@@ -20,11 +20,3 @@ drop policy if exists "own stormester players" on public.stormester_players;
 create policy "own stormester players" on public.stormester_players for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 grant select, insert, update, delete on public.stormester_players to authenticated;
-
--- Privat mappe til lydbidder og svar. Hver bruger har kun adgang til sin egen undermappe.
-insert into storage.buckets (id, name, public) values ('stormester-lyd', 'stormester-lyd', false)
-  on conflict (id) do update set public = false;
-drop policy if exists "own stormester lyd" on storage.objects;
-create policy "own stormester lyd" on storage.objects for all to authenticated
-  using (bucket_id = 'stormester-lyd' and (storage.foldername(name))[1] = (select auth.uid())::text)
-  with check (bucket_id = 'stormester-lyd' and (storage.foldername(name))[1] = (select auth.uid())::text);

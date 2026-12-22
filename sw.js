@@ -1,11 +1,11 @@
 // Service worker: appen åbner hurtigt og virker uden net.
 // Hæv tallet i VERSION, hver gang du ændrer en fil, så telefonen henter den nye udgave.
 const PREFIX = 'stormester-';
-const VERSION = PREFIX + 'v2';
+const VERSION = PREFIX + 'v3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/config.js', 'js/store.js', 'js/ui.js', 'js/score.js', 'js/clips.js', 'js/vendor/supabase.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
+  'lyd.bin', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

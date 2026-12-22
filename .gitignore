@@ -1,0 +1,6 @@
+# Må aldrig ende i det offentlige repo
+*.mp3
+*.wav
+svar.json
+pw.txt
+*.env

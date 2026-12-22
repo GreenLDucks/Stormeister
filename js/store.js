@@ -40,7 +40,7 @@ export async function init() {
   const last = read('stormester.lastUser', null);
   if (last) { state.user = last; state.players = read(cacheKey(), []); state.ready = true; emit(); }
 
-  supa = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+  supa = window.supabase.createClient(new URL(CONFIG.supabaseUrl).origin, CONFIG.supabaseKey);
   supa.auth.onAuthStateChange((ev, session) => {
     if (session?.user) { if (session.user.id !== state.user?.id) setTimeout(() => setUser(session.user), 0); }
     else if (ev === 'SIGNED_OUT') setTimeout(() => setUser(null), 0);
@@ -88,6 +88,10 @@ export function flushAndPull() {
         const r = await supa.from(TABLE).select(COLS.join(','));
         if (r.error) throw r.error;
         if (!readOutbox().length) { state.players = r.data; saveCache(); }
+        // Flyt deltagere med, som blev oprettet, før appen var koblet til Supabase.
+        const old = read('stormester.data.local', []);
+        if (old.length && !state.players.length) { old.forEach(put); saveCache(); }
+        localStorage.removeItem('stormester.data.local');
       } while (readOutbox().length);
       state.sync = 'idle'; state.syncError = '';
     } catch (e) {

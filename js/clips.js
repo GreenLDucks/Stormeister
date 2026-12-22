@@ -1,70 +1,34 @@
-// Lydbidder og svar. De ligger aldrig i det offentlige repo, men på enheden (IndexedDB)
-// og i en privat Supabase-mappe, så de kan hentes ned på telefonen.
-import { state, supa } from './store.js';
-const BUCKET = 'stormester-lyd';
-const owner = () => state.user?.id || 'local';
+// Lydbidder og svar ligger krypteret i lyd.bin, fordi repoet er offentligt.
+// De låses op med en kode én gang pr. enhed. Koden gemmes kun på enheden.
+const KEY = 'stormester.kode';
+const clean = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const clips = { list: [], busy: false, locked: false, error: '' };
 
-function idb(mode, fn) {
-  return new Promise((res, rej) => {
-    const o = indexedDB.open('stormester', 1);
-    o.onupgradeneeded = () => o.result.createObjectStore('filer');
-    o.onerror = () => rej(o.error);
-    o.onsuccess = () => {
-      const tx = o.result.transaction('filer', mode); const rq = fn(tx.objectStore('filer'));
-      tx.oncomplete = () => { o.result.close(); res(rq?.result); };
-      tx.onerror = tx.onabort = () => { o.result.close(); rej(tx.error); };
-    };
-  });
-}
-const getFile = name => idb('readonly', s => s.get(owner() + '/' + name));
-const putFile = (name, blob) => idb('readwrite', s => s.put(blob, owner() + '/' + name));
-
-export const clips = { list: [], loadedFor: null, busy: '' };
-
-async function readLocal() {
-  const answers = await getFile('svar.json');
-  if (!answers) return [];
-  const list = JSON.parse(await answers.text());
-  for (const c of list) c.blob = await getFile(c.fil);
+export async function unpack(buf, code) {
+  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(clean(code)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: buf.slice(0, 16), iterations: 300000 },
+    raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(16, 28) }, key, buf.slice(28));
+  const n = new DataView(plain).getUint32(0);
+  const list = JSON.parse(new TextDecoder().decode(plain.slice(4, 4 + n)));
+  let at = 4 + n;
+  for (const c of list) { c.blob = new Blob([plain.slice(at, at + c.bytes)], { type: 'audio/mpeg' }); at += c.bytes; }
   return list;
 }
+export const setCode = code => { localStorage.setItem(KEY, clean(code)); clips.locked = false; clips.error = ''; };
 export async function loadClips(onChange) {
-  if (clips.loadedFor === owner() || clips.busy) return;
-  clips.loadedFor = owner(); clips.list = [];
-  clips.list = await readLocal(); onChange();
-  if (state.mode === 'cloud' && (!clips.list.length || clips.list.some(c => !c.blob))) await download(onChange).catch(() => {});
-}
-export async function download(onChange) {
-  clips.busy = 'Henter lydbidder…'; onChange();
+  if (clips.list.length || clips.busy || clips.locked || clips.error) return;
+  const code = localStorage.getItem(KEY);
+  if (!code) { clips.locked = true; setTimeout(onChange); return; }
+  clips.busy = true;
   try {
-    const get = async n => { const { data, error } = await supa.storage.from(BUCKET).download(owner() + '/' + n); if (error) throw error; return data; };
-    const answers = await get('svar.json');
-    const list = JSON.parse(await answers.text());
-    for (const c of list) await putFile(c.fil, await get(c.fil));
-    await putFile('svar.json', answers);
-    clips.list = await readLocal();
-  } finally { clips.busy = ''; onChange(); }
-}
-// Vælg svar.json og alle mp3-filer på én gang.
-export async function importFiles(files, onChange) {
-  const by = Object.fromEntries([...files].map(f => [f.name, f]));
-  if (!by['svar.json']) throw new Error('Vælg også svar.json sammen med lydfilerne');
-  const list = JSON.parse(await by['svar.json'].text());
-  const missing = list.filter(c => !by[c.fil]).map(c => c.fil);
-  if (missing.length) throw new Error('Mangler: ' + missing.join(', '));
-  const use = ['svar.json', ...list.map(c => c.fil)];
-  clips.busy = 'Gemmer på enheden…'; onChange();
-  try {
-    for (const n of use) await putFile(n, new Blob([await by[n].arrayBuffer()], { type: n.endsWith('.json') ? 'application/json' : 'audio/mpeg' }));
-    clips.list = await readLocal(); clips.loadedFor = owner();
-    if (state.mode === 'cloud') {
-      for (const [i, n] of use.entries()) {
-        clips.busy = `Uploader ${i + 1} af ${use.length}…`; onChange();
-        const { error } = await supa.storage.from(BUCKET).upload(owner() + '/' + n, await getFile(n), { upsert: true });
-        if (error) throw new Error('Gemt på denne enhed, men upload fejlede: ' + error.message);
-      }
-    }
-  } finally { clips.busy = ''; onChange(); }
+    const r = await fetch('lyd.bin');
+    if (!r.ok) throw new Error('Lydfilen kunne ikke hentes');
+    clips.list = await unpack(await r.arrayBuffer(), code);
+  } catch (e) {
+    if (e.name === 'OperationError') { localStorage.removeItem(KEY); clips.locked = true; clips.error = 'Forkert kode'; }
+    else clips.error = 'Lydbidderne kunne ikke hentes. Tjek forbindelsen.';
+  } finally { clips.busy = false; onChange(); }
 }
 
 // Én fælles afspiller, så kun ét klip kan spille, og skærmen kan tegnes om imens.
@@ -72,9 +36,9 @@ export const player = { audio: new Audio(), nr: null };
 let url = null;
 export function toggle(clip) {
   const a = player.audio;
-  if (player.nr === clip.nr) { a.paused ? a.play() : a.pause(); return; }
+  if (player.nr === clip.nr) { if (a.paused) return a.play(); a.pause(); return; }
   a.pause(); if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(clip.blob); player.nr = clip.nr; a.src = url;
   return a.play();
 }
-export function stop() { player.audio.pause(); player.audio.currentTime = 0; }
+export function stop() { player.audio.pause(); if (player.nr != null) player.audio.currentTime = 0; }
