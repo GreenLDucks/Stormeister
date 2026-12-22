@@ -1,20 +1,12 @@
 // Pointregler. Ingen skærm og ingen database, så de er nemme at teste.
 export const HIDE_MS = 5 * 60 * 1000;
 
-// Placering giver 10, 9, 8 ... Delt plads giver samme point, og de næste pladser springes over.
-// Den dårligste får altid 1. Står alle lige, får alle 10. Tomme værdier giver 0.
+// Bedste giver 10, næste 9, så 8 osv. Delt plads giver samme point, og de næste pladser
+// springes over (10, 10, 8). Ingen med et resultat får under 1. Tomme værdier giver 0.
 export function rankPoints(values, higherIsBetter = false) {
-  const nums = values.filter(v => v != null);
-  if (!nums.length) return values.map(() => 0);
   const better = (a, b) => higherIsBetter ? a > b : a < b;
-  const worst = higherIsBetter ? Math.min(...nums) : Math.max(...nums);
-  const allSame = nums.every(v => v === nums[0]);
-  return values.map(v => {
-    if (v == null) return 0;
-    if (allSame) return 10;
-    if (v === worst) return 1;
-    return Math.max(1, 10 - nums.filter(o => better(o, v)).length);
-  });
+  return values.map(v => v == null ? 0
+    : Math.max(1, 10 - values.filter(o => o != null && better(o, v)).length));
 }
 
 export const tenths = ms => ms == null ? null : Math.round(ms / 100);

@@ -1,7 +1,7 @@
 // Service worker: appen åbner hurtigt og virker uden net.
 // Hæv tallet i VERSION, hver gang du ændrer en fil, så telefonen henter den nye udgave.
 const PREFIX = 'stormester-';
-const VERSION = PREFIX + 'v4';
+const VERSION = PREFIX + 'v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/config.js', 'js/store.js', 'js/ui.js', 'js/score.js', 'js/clips.js', 'js/vendor/supabase.js',

@@ -29,14 +29,14 @@ Udfyld `js/config.js` først (trin 1.3), så den rigtige udgave bliver uploadet.
 ## Pointregler
 - **Lommelåner:** +5 gemt, +5 tilbage, +2 for hver ting, man opdager på sig selv. Uret bliver grønt efter 5 minutter.
 - **Stemmegenkendelse:** 0-10, også halve point.
-- **Sport:** færrest slag giver 10, derefter 9, 8 osv. Delt plads giver samme point, og næste plads springes over (10, 10, 8). Flest slag giver altid 1.
+- **Sport:** færrest slag giver 10, derefter 9, 8 osv. Delt plads giver samme point, og næste plads springes over (10, 10, 8).
 - **100 sekunder:** 0-10.
 - **Rundt på gulvet:** samme skala som Sport, men længst tid giver 10. Tryk på tiden for at rette den.
 
 En deltager uden slag eller tid får 0.
 
 ## Ændringer senere
-Åbn filen på github.com, klik på blyanten, ret, og klik **Commit changes**. Hæv også versionstallet i `sw.js` (fx `v4` til `v5`). Luk og åbn appen igen på telefonen. Mange filer på én gang: **Add file → Upload files**, og træk dem ind som i trin 2.
+Åbn filen på github.com, klik på blyanten, ret, og klik **Commit changes**. Hæv også versionstallet i `sw.js` (fx `v5` til `v6`). Luk og åbn appen igen på telefonen. Mange filer på én gang: **Add file → Upload files**, og træk dem ind som i trin 2.
 
 ## Prikken øverst
 Grøn = gemt i Supabase, gul = venter, rød = fejl (se **⋮ → Synkronisér nu**). Alt gemmes altid på enheden først.
